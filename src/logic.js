@@ -242,6 +242,12 @@ tested in Node via node:vm (tests/logic.test.mjs). */
     return String(code ?? "").split("-")[0].toLowerCase();
   }
 
+  // A typed language code reduced to its primary subtag ("pt-BR" -> "pt"), or "" when the text is not a code.
+  function languageCodeFromInput(value) {
+    const m = /^([a-z]{2,3})(-[a-z0-9]+)*$/i.exec(String(value ?? "").trim());
+    return m ? m[1].toLowerCase() : "";
+  }
+
   // Best track of one language, or null. Only explicit languages are consulted.
   function pickCaptionTrackForLanguage(tracks, languageCode) {
     if (!Array.isArray(tracks) || !languageCode) return null;
@@ -307,6 +313,7 @@ tested in Node via node:vm (tests/logic.test.mjs). */
     isWatchPage,
     normalizeText,
     primaryLanguage,
+    languageCodeFromInput,
     applyAmbientPref,
     isAmbientPrefOff,
     COUNTRIES,

@@ -289,3 +289,11 @@ test("planLocation: apply, keep a menu pick for one load, then restore", () => {
   assert.equal(plan("FR", "JP", first.state).write, true);  // setting changed
   assert.equal(plan("JP", "", first.state).write, true);    // cookie lost, not a pick
 });
+
+test("languageCodeFromInput: 2-3 letter codes, region dropped", () => {
+  assert.equal(YTLogic.languageCodeFromInput(" GSW "), "gsw");
+  assert.equal(YTLogic.languageCodeFromInput("pt-BR"), "pt");
+  assert.equal(YTLogic.languageCodeFromInput("zh-Hant-TW"), "zh");
+  for (const v of ["", "a", "german", "p1", "pt-"])
+    assert.equal(YTLogic.languageCodeFromInput(v), "");
+});

@@ -306,23 +306,42 @@ function openAddDialog() {
     .sort((a, b) => langName(a).localeCompare(langName(b)));
   const boxes = [];
   list.textContent = "";
-  for (const code of codes) {
+  const makeOption = (code, title) => {
     const lab = document.createElement("label");
     lab.className = "lang-option";
     const cb = document.createElement("input");
     cb.type = "checkbox";
     cb.value = code;
-    lab.append(cb, " " + langName(code));
-    list.append(lab);
-    boxes.push({
+    lab.append(cb, " " + title);
+    return {
       cb,
       lab,
+      code,
       text: langName(code).toLowerCase() + " " + code
-    });
+    };
+  };
+  for (const code of codes) {
+    const option = makeOption(code, langName(code));
+    list.append(option.lab);
+    boxes.push(option);
   }
+  // A typed code that is not listed gets its own "Add code" option on top; it stays once checked, like any listed one.
+  const syncCustomOption = code => {
+    const stale = boxes.findIndex(b => b.custom && !b.cb.checked && b.code !== code);
+    if (stale >= 0) boxes.splice(stale, 1)[0].lab.remove();
+    if (!code || Object.prototype.hasOwnProperty.call(policy.overrides, code) || boxes.some(b => b.code === code)) return;
+    const option = makeOption(code, "Add code " + langName(code));
+    option.custom = true;
+    list.prepend(option.lab);
+    boxes.unshift(option);
+  };
   const applyFilter = () => {
     const q = filter.value.trim().toLowerCase();
-    for (const b of boxes) b.lab.hidden = !!q && !b.text.includes(q);
+    const typed = YTLogic.languageCodeFromInput(q);
+    syncCustomOption(Object.prototype.hasOwnProperty.call(YTLogic.LANGUAGE_CATALOG, typed) ? "" : typed);
+    // With a region subtag ("pt-br") the primary code is what gets matched.
+    const needle = typed && q.includes("-") ? typed : q;
+    for (const b of boxes) b.lab.hidden = !!needle && !b.text.includes(needle);
     // The count reflects everything selected, even rows the current filter hides — those still get added.
     dlg.querySelector("#add-lang-count").textContent = String(boxes.filter(b => b.cb.checked).length);
   };
