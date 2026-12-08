@@ -15,6 +15,10 @@
     isWatchPage,
     applyAmbientPref,
     isAmbientPrefOff,
+    normalizeCountryCode,
+    prefLocation,
+    applyLocationPref,
+    planLocation,
     captionTrackIsAnimated,
     pickPreferredCaptionTrack,
     decideCaptions,
@@ -300,6 +304,51 @@
     return value;
   }
 
+  function writePrefCookie(value) {
+    // Remove any phantom PREF entries created by earlier non-secure writes.
+    document.cookie = "PREF=;path=/;domain=youtube.com;max-age=0";
+    document.cookie = "PREF=;path=/;max-age=0";
+    document.cookie =
+      `PREF=${value};path=/;domain=youtube.com;secure;max-age=63072000`;
+  }
+
+  // ---- location: gl field of the PREF cookie; the server reads it, so the page has to be reloaded ----
+  // The state lives in the page's localStorage, so it is scoped like the cookie itself (private windows and containers have their own).
+  const LOCATION_STATE_KEY = "yt-prefs-location";
+  // Marks a load caused by our own reload, so a rejected write can never loop.
+  const LOCATION_RELOAD_KEY = "yt-prefs-location-reload";
+
+  // Returns true when the page is being reloaded.
+  function applyLocation(settingChanged) {
+    const setting = normalizeCountryCode(config.location);
+    const reloadedFor = sessionStorage.getItem(LOCATION_RELOAD_KEY);
+    sessionStorage.removeItem(LOCATION_RELOAD_KEY);
+    let state = null;
+    try {
+      state = JSON.parse(localStorage.getItem(LOCATION_STATE_KEY));
+    } catch { /* unreadable state counts as none */ }
+    const current = readPrefCookie();
+    const plan = planLocation(setting, prefLocation(current), state);
+    if (plan.state) localStorage.setItem(LOCATION_STATE_KEY, JSON.stringify(plan.state));
+    else localStorage.removeItem(LOCATION_STATE_KEY);
+    if (plan.write) {
+      writePrefCookie(applyLocationPref(current, setting));
+      if (prefLocation(readPrefCookie()) !== setting) {
+        log("location: write failed");
+        return false;
+      }
+    }
+    // A changed setting reloads every open tab, including those that find the cookie already written by another tab.
+    if (!setting || !(plan.write || settingChanged)) return false;
+    if (!settingChanged && reloadedFor === setting) {
+      log("location: still not applied after a reload (skip)");
+      return false;
+    }
+    sessionStorage.setItem(LOCATION_RELOAD_KEY, setting);
+    location.reload();
+    return true;
+  }
+
   function applyAmbientPreference() {
     if (!config.disableAmbientMode) return;
     const current = readPrefCookie();
@@ -309,11 +358,7 @@
       changed
     } = applyAmbientPref(current, false);
     if (!changed) return;
-    // Remove any phantom PREF entries created by earlier non-secure writes.
-    document.cookie = "PREF=;path=/;domain=youtube.com;max-age=0";
-    document.cookie = "PREF=;path=/;max-age=0";
-    document.cookie =
-      `PREF=${value};path=/;domain=youtube.com;secure;max-age=63072000`;
+    writePrefCookie(value);
     log("ambient PREF bits (old-menu insurance) off:",
       isAmbientPrefOff(readPrefCookie()) ? "verified" : "write failed");
   }
@@ -564,8 +609,11 @@
       if (area !== "sync") return;
       for (const [k, v] of Object.entries(changes))
         if (k in DEFAULT_CONFIG) config[k] = v.newValue ?? DEFAULT_CONFIG[k];
+      const moved = changes.location && changes.location.oldValue !== changes.location.newValue;
+      if (moved && applyLocation(true)) return;
       requestApply("config-change");
     });
+    if (applyLocation(false)) return;
     requestApply("init");
   }
   init();

@@ -258,3 +258,34 @@ test("content.js only destructures globals that actually exist", async () => {
       assert.ok(exposed.has(n), `globalThis.${n} is never exposed — must come from YTLogic`);
   }
 });
+
+// ---- location (PREF cookie gl) — golden vector captured from live YouTube 2026-12-08 ----
+test("location PREF field: read and replace, other fields kept", () => {
+  const pref = "tz=Europe.Kyiv&f5=30000&f7=140&gl=DO";
+  assert.equal(YTLogic.prefLocation(pref), "DO");
+  assert.equal(YTLogic.prefLocation("tz=Europe.Kyiv&f7=40"), "");
+  assert.equal(YTLogic.applyLocationPref(pref, "JP"), "tz=Europe.Kyiv&f5=30000&f7=140&gl=JP");
+  assert.equal(YTLogic.applyLocationPref("", "JP"), "gl=JP");
+});
+
+test("normalizeCountryCode and COUNTRIES", () => {
+  assert.equal(YTLogic.normalizeCountryCode(" jp "), "JP");
+  assert.equal(YTLogic.normalizeCountryCode("JPN"), "");
+  assert.equal(YTLogic.normalizeCountryCode("j1"), "");
+  const codes = YTLogic.COUNTRIES.map(([c]) => c);
+  assert.equal(new Set(codes).size, codes.length);
+  for (const c of codes) assert.equal(YTLogic.normalizeCountryCode(c), c);
+});
+
+test("planLocation: apply, keep a menu pick for one load, then restore", () => {
+  const plan = (...a) => YTLogic.planLocation(...a);
+  assert.equal(plan("", "DE", null).write, false);
+  const first = plan("JP", "", null);
+  assert.equal(first.write, true);
+  assert.equal(plan("JP", "JP", first.state).write, false);
+  const picked = plan("JP", "DE", first.state);      // user picked DE in YouTube's menu
+  assert.equal(picked.write, false);
+  assert.equal(plan("JP", "DE", picked.state).write, true); // following load
+  assert.equal(plan("FR", "JP", first.state).write, true);  // setting changed
+  assert.equal(plan("JP", "", first.state).write, true);    // cookie lost, not a pick
+});

@@ -14,6 +14,7 @@ tested in Node via node:vm (tests/logic.test.mjs). */
     collapseSidebar: true,
     preferOriginalCaptions: true,
     captionsPolicy: { default: "keep", unlisted: "keep", overrides: {} },
+    location: "",
     debug: false
   };
 
@@ -149,6 +150,68 @@ tested in Node via node:vm (tests/logic.test.mjs). */
       (bits & PREF_AMBIENT_ON) === 0;
   }
 
+  // ---- location: PREF cookie, field gl ----
+  // YouTube's own Location list, captured from the live menu on 2026-12-08: [code, English name].
+  const COUNTRIES = Object.freeze([
+    ["DZ", "Algeria"], ["AR", "Argentina"], ["AM", "Armenia"], ["AU", "Australia"],
+    ["AT", "Austria"], ["AZ", "Azerbaijan"], ["BH", "Bahrain"], ["BD", "Bangladesh"],
+    ["BY", "Belarus"], ["BE", "Belgium"], ["BO", "Bolivia"], ["BA", "Bosnia and Herzegovina"],
+    ["BR", "Brazil"], ["BG", "Bulgaria"], ["KH", "Cambodia"], ["CA", "Canada"],
+    ["CL", "Chile"], ["CO", "Colombia"], ["CR", "Costa Rica"], ["HR", "Croatia"],
+    ["CY", "Cyprus"], ["CZ", "Czechia"], ["DK", "Denmark"], ["DO", "Dominican Republic"],
+    ["EC", "Ecuador"], ["EG", "Egypt"], ["SV", "El Salvador"], ["EE", "Estonia"],
+    ["FI", "Finland"], ["FR", "France"], ["GE", "Georgia"], ["DE", "Germany"],
+    ["GH", "Ghana"], ["GR", "Greece"], ["GT", "Guatemala"], ["HN", "Honduras"],
+    ["HK", "Hong Kong"], ["HU", "Hungary"], ["IS", "Iceland"], ["IN", "India"],
+    ["ID", "Indonesia"], ["IQ", "Iraq"], ["IE", "Ireland"], ["IL", "Israel"],
+    ["IT", "Italy"], ["JM", "Jamaica"], ["JP", "Japan"], ["JO", "Jordan"],
+    ["KZ", "Kazakhstan"], ["KE", "Kenya"], ["KW", "Kuwait"], ["LA", "Laos"],
+    ["LV", "Latvia"], ["LB", "Lebanon"], ["LY", "Libya"], ["LI", "Liechtenstein"],
+    ["LT", "Lithuania"], ["LU", "Luxembourg"], ["MY", "Malaysia"], ["MT", "Malta"],
+    ["MX", "Mexico"], ["MD", "Moldova"], ["ME", "Montenegro"], ["MA", "Morocco"],
+    ["NP", "Nepal"], ["NL", "Netherlands"], ["NZ", "New Zealand"], ["NI", "Nicaragua"],
+    ["NG", "Nigeria"], ["MK", "North Macedonia"], ["NO", "Norway"], ["OM", "Oman"],
+    ["PK", "Pakistan"], ["PA", "Panama"], ["PG", "Papua New Guinea"], ["PY", "Paraguay"],
+    ["PE", "Peru"], ["PH", "Philippines"], ["PL", "Poland"], ["PT", "Portugal"],
+    ["PR", "Puerto Rico"], ["QA", "Qatar"], ["RO", "Romania"], ["RU", "Russia"],
+    ["SA", "Saudi Arabia"], ["SN", "Senegal"], ["RS", "Serbia"], ["SG", "Singapore"],
+    ["SK", "Slovakia"], ["SI", "Slovenia"], ["ZA", "South Africa"], ["KR", "South Korea"],
+    ["ES", "Spain"], ["LK", "Sri Lanka"], ["SE", "Sweden"], ["CH", "Switzerland"],
+    ["TW", "Taiwan"], ["TZ", "Tanzania"], ["TH", "Thailand"], ["TN", "Tunisia"],
+    ["TR", "Turkey"], ["UG", "Uganda"], ["UA", "Ukraine"], ["AE", "United Arab Emirates"],
+    ["GB", "United Kingdom"], ["US", "United States"], ["UY", "Uruguay"], ["VE", "Venezuela"],
+    ["VN", "Vietnam"], ["YE", "Yemen"], ["ZW", "Zimbabwe"]
+  ]);
+
+  // Two-letter country code in upper case, or "" when the value is not one.
+  function normalizeCountryCode(value) {
+    const code = String(value ?? "").trim().toUpperCase();
+    return /^[A-Z]{2}$/.test(code) ? code : "";
+  }
+
+  function prefLocation(prefValue) {
+    const kv = String(prefValue ?? "").split("&").find(p => p.startsWith("gl="));
+    return kv ? kv.slice(3) : "";
+  }
+
+  function applyLocationPref(prefValue, code) {
+    return String(prefValue ?? "").split("&")
+      .filter(p => p && !p.startsWith("gl="))
+      .concat(`gl=${code}`)
+      .join("&");
+  }
+
+  /* Decides what to do on a page load or a setting change.
+  setting = wanted code ("" = leave YouTube alone), current = gl in the cookie, state = {setting, gl} remembered from the previous check.
+  A gl that changed while the setting did not is the user's pick in YouTube's menu: it is kept for this load and overwritten on the following one. */
+  function planLocation(setting, current, state) {
+    if (!setting) return { write: false, state: null };
+    if (current === setting) return { write: false, state: { setting, gl: current } };
+    if (current && state && state.setting === setting && state.gl !== current)
+      return { write: false, state: { setting, gl: current } };
+    return { write: true, state: { setting, gl: setting } };
+  }
+
   // ---- captions style: Animated vs Standard vs auto-generated (feature C) ----
   /* Track list from player.getOption("captions","tracklist",{includeAsr:true}).
   The literal words "Animated"/"Standard" are NOT localized — verified on a live video served in a non-English UI:
@@ -246,6 +309,11 @@ tested in Node via node:vm (tests/logic.test.mjs). */
     primaryLanguage,
     applyAmbientPref,
     isAmbientPrefOff,
+    COUNTRIES,
+    normalizeCountryCode,
+    prefLocation,
+    applyLocationPref,
+    planLocation,
     captionTrackIsAnimated,
     pickPreferredCaptionTrack,
     LANGUAGE_CATALOG,

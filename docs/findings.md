@@ -15,6 +15,10 @@ Method: static analysis of the exact player bundle served to us on 2026-11-10 (`
 
 Note for the future: settings menu items carry no stable DOM id (only build-random `ytp-id-NN`); their DOM order is by the priority enum `g.F1` = {19 LOOP, 18 STABLE_VOLUME, 17 VOICE_BOOST, 16 REMOTE_SELECT, 15 SIZE, 14 MINIPLAYER, 13 THREED, 12 AUTONAV, 11 CINEMATIC, 10 ANNOTATIONS, 9 AUDIO, 8 SUBTITLES, 7 SLEEP_TIMER, 6 ASPECT_RATIO, 5 SPEED, 4 AUDIO_SETTINGS, 3 QUALITY, 2 LINKEDACCOUNT, 1 REMOTE, 0 CONTEXTMENU}. `yt-player-user-settings` (30-day TTL) persists checkbox settings as `{settingItemId: {boolValue|stringValue}}` with numeric string ids (e.g. "294" annotations under `web_fix_annotations`); format is wrapper-JSON — do NOT hand-write it, let YouTube's own calls write it.
 
+## Location
+
+Live probe (2026-12-08, signed out): the menu's **Location** choice is stored in the `PREF` cookie, field `gl`; `ytcfg.get("GL")` follows it. A `gl` written by page script (Secure, `domain=.youtube.com`) is honored after a reload. The country codes come from the menu items (`serviceEndpoint.signalServiceEndpoint.actions[0].selectCountryCommand.gl`).
+
 ## Live spot-check (user, English UI, a dubbed video, DevTools page-context console)
 
 Builds differ per rollout/experiment; re-run after any YouTube update if a feature starts logging skips:

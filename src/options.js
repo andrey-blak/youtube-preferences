@@ -18,6 +18,7 @@ const GROUPS = [
   { title: "Audio", keys: ["selectOriginalAudio", "disableStableVolume"] },
   { title: "Appearance", keys: ["disableAmbientMode", "disableAnnotations"] },
   { title: "Interface", keys: ["collapseSidebar"] },
+  { title: "Location", location: true },
   { title: "Subtitles", keys: ["preferOriginalCaptions"], policy: true },
   { title: "Languages", overrides: true },
   { title: "Advanced", keys: ["debug"], reset: true }
@@ -111,6 +112,7 @@ function renderAll(stored) {
     h.className = "group-title" + (g.title === "Advanced" ? " advanced-title" : "");
     box.append(h);
     for (const key of g.keys || []) box.append(makeCheckRow(stored, key));
+    if (g.location) box.append(makeLocationRow(stored));
     if (g.policy) box.append(makePolicySelects());
     if (g.overrides) box.append(makeOverridesBlock());
     if (g.reset) box.append(makeResetRow());
@@ -132,6 +134,59 @@ function makeCheckRow(stored, key) {
   });
   label.append(input, " " + (LABELS[key] ?? key));
   return label;
+}
+
+// ---- location ----
+// Dropdown of YouTube's countries, with a two-letter field behind "Other code…" for anything not listed.
+function makeLocationRow(stored) {
+  const OTHER = "other";
+  const saved = YTLogic.normalizeCountryCode(stored.location);
+  const listed = code => code === "" || YTLogic.COUNTRIES.some(([c]) => c === code);
+  const box = document.createElement("span");
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", "YouTube location");
+  select.append(new Option("Don't change", ""),
+    ...YTLogic.COUNTRIES.map(([code, name]) => new Option(name, code)),
+    new Option("Other code…", OTHER));
+  const input = document.createElement("input");
+  input.type = "text";
+  input.size = 4;
+  input.maxLength = 2;
+  input.placeholder = "XX";
+  input.setAttribute("aria-label", "Two-letter country code");
+
+  const show = code => {
+    select.value = listed(code) ? code : OTHER;
+    input.value = listed(code) ? "" : code;
+    input.hidden = listed(code);
+  };
+  const save = async code => {
+    await browser.storage.sync.set({
+      location: code
+    });
+    console.info("[YT Prefs] saved location", code);
+  };
+  select.addEventListener("change", async () => {
+    input.hidden = select.value !== OTHER;
+    // Nothing is saved for "Other code…" until a code is typed.
+    if (select.value === OTHER) input.focus();
+    else await save(select.value);
+  });
+  input.addEventListener("input", () => input.setCustomValidity(""));
+  input.addEventListener("change", async () => {
+    const code = YTLogic.normalizeCountryCode(input.value);
+    if (!code) {
+      input.setCustomValidity("Enter two letters, for example FR.");
+      input.reportValidity();
+      return;
+    }
+    show(code);
+    await save(code);
+  });
+
+  show(saved);
+  box.append(select, " ", input);
+  return controlRow("YouTube location:", box);
 }
 
 // ---- captions visibility policy ----

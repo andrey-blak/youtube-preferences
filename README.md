@@ -7,6 +7,7 @@ Firefox WebExtension (MV3) that keeps these YouTube preferences enforced on ever
 - Stable Volume OFF (direct player API, works even when the menu greys it out)
 - Annotations OFF (when the video has them)
 - Ambient Mode OFF (CSS layer that hides the `#cinematics` glow; easily disabled via Options if it ever misbehaves)
+- Location (country): optional, chosen from YouTube's own list or typed as a two-letter code; "Don't change" by default. Changing it reloads open YouTube tabs. A country you pick in YouTube's menu is kept until the following page load
 - Fullscreen enter/exit does not auto-resume a video that was paused
 - Left sidebar (guide) collapsed automatically on all non-watch pages; once you open it manually, it is left alone until the next reload
 - Subtitles: prefers the track matching the original audio language (manual > Standard > auto-generated); Animated subtitles are never the chosen track; re-applied on every next video
