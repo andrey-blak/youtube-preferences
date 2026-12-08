@@ -11,6 +11,7 @@ Firefox WebExtension (MV3) that keeps these YouTube preferences enforced on ever
 - Fullscreen enter/exit does not auto-resume a video that was paused
 - Left sidebar (guide) collapsed automatically on all non-watch pages; once you open it manually, it is left alone until the next reload
 - Subtitles: prefers the track matching the original audio language (manual > Standard > auto-generated); Animated subtitles are never the chosen track; re-applied on every next video
+- Optionally no subtitles on videos in YouTube's Music category (off by default; wins over the language rules; subtitles you turn on yourself stay for that video)
 - Per-language subtitle visibility: default (YouTube defaults / Show / Hide) plus per-language Show|Hide overrides; an unlisted language can be added by typing its 2–3 letter code in the "Add languages" filter
 
 All changes are applied immediately. Settings are synced between devices via Firefox Sync.

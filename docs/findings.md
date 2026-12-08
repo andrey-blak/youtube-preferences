@@ -19,6 +19,10 @@ Note for the future: settings menu items carry no stable DOM id (only build-rand
 
 Live probe (2026-12-08, signed out): the menu's **Location** choice is stored in the `PREF` cookie, field `gl`; `ytcfg.get("GL")` follows it. A `gl` written by page script (Secure, `domain=.youtube.com`) is honored after a reload. The country codes come from the menu items (`serviceEndpoint.signalServiceEndpoint.actions[0].selectCountryCommand.gl`).
 
+## Music videos
+
+Live probe (2026-12-08, English UI): `player.getPlayerResponse().microformat.playerMicroformatRenderer.category` is `"Music"` on a music video.
+
 ## Live spot-check (user, English UI, a dubbed video, DevTools page-context console)
 
 Builds differ per rollout/experiment; re-run after any YouTube update if a feature starts logging skips:

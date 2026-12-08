@@ -204,7 +204,8 @@ Uses long-standing public element methods only; never minified fields. */
             list,
             current: flattenCaption(player.getOption("captions", "track") ?? null),
             on: typeof player.isSubtitlesOn === "function" ? !!player.isSubtitlesOn() : null,
-            audioLanguage: originalAudioLanguage(player)
+            audioLanguage: originalAudioLanguage(player),
+            category: player.getPlayerResponse?.()?.microformat?.playerMicroformatRenderer?.category ?? null
           });
         }
 

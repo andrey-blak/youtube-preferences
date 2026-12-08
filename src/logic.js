@@ -13,6 +13,7 @@ tested in Node via node:vm (tests/logic.test.mjs). */
     preventFullscreenAutoplay: true,
     collapseSidebar: true,
     preferOriginalCaptions: true,
+    hideMusicCaptions: false,
     captionsPolicy: { default: "keep", unlisted: "keep", overrides: {} },
     location: "",
     debug: false

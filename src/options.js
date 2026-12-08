@@ -8,6 +8,7 @@ const LABELS = {
   disableAnnotations: "Disable annotations",
   collapseSidebar: "Collapse the left sidebar (all non-watch pages)",
   preferOriginalCaptions: "Prefer original subtitles (never animated)",
+  hideMusicCaptions: "Hide subtitles on music videos",
   debug: "Verbose debug logging in the console"
 };
 
@@ -19,7 +20,7 @@ const GROUPS = [
   { title: "Appearance", keys: ["disableAmbientMode", "disableAnnotations"] },
   { title: "Interface", keys: ["collapseSidebar"] },
   { title: "Location", location: true },
-  { title: "Subtitles", keys: ["preferOriginalCaptions"], policy: true },
+  { title: "Subtitles", keys: ["preferOriginalCaptions", "hideMusicCaptions"], policy: true },
   { title: "Languages", overrides: true },
   { title: "Advanced", keys: ["debug"], reset: true }
 ];

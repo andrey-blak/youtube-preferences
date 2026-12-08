@@ -418,13 +418,15 @@
       const policyLang = rendered(target ?? st.current ?? list[0]);
 
       const pol = config.captionsPolicy;
-      const decision = pol ?
+      // The music setting wins over every language rule.
+      const music = config.hideMusicCaptions && st.category === "Music";
+      const decision = music ? "off" : pol ?
         decideCaptions(pol, st.audioLanguage, policyLang, LANGUAGE_CATALOG) :
         "keep";
       let wantVisible = visibleNow;
       if (!captionVisibilityChoice && decision === "on") wantVisible = true;
       if (!captionVisibilityChoice && decision === "off") wantVisible = false;
-      if (pol) log("captions policy:", decision,
+      if (pol || music) log("captions policy:", decision, music ? "(music video)" : "",
         "(audio:", st.audioLanguage ?? "?", "/subs:", policyLang ?? "?", ")",
         captionVisibilityChoice ? "— user choice respected" : "");
 
